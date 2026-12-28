@@ -10,27 +10,41 @@
     canvas { display: block; width: 100vw; height: 100vh; }
     #cam { position: absolute; bottom: 12px; right: 12px; width: 115px; height: 86px; object-fit: cover; border: 3px solid #fff; border-radius: 12px; transform: scaleX(-1); z-index: 10; background: #000; }
     #hud { position: absolute; top: 12px; left: 16px; z-index: 10; color: #fff; text-shadow: 2px 2px 4px #000; }
-    .stat { font-size: 22px; font-weight: bold; color: #ffeb3b; }
+    .p-hud { margin-bottom: 8px; padding: 4px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.35); }
+    .stat { font-size: 18px; font-weight: bold; color: #ffeb3b; }
     #status { font-size: 13px; color: #80d8ff; margin-top: 3px; }
     #recalBtn { position: absolute; top: 12px; right: 14px; padding: 10px 14px; font-size: 13px; font-weight: bold; background: #00e676; color: #000; border: none; border-radius: 8px; cursor: pointer; z-index: 15; display: none; }
     #overlay { position: absolute; inset: 0; background: rgba(10, 15, 40, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; color: white; text-align: center; padding: 20px; }
-    .btn-group { display: flex; gap: 10px; margin: 12px 0 18px 0; flex-wrap: wrap; justify-content: center; }
+    .btn-group { display: flex; gap: 10px; margin: 10px 0 14px 0; flex-wrap: wrap; justify-content: center; }
     .opt-btn { padding: 10px 18px; font-size: 16px; font-weight: bold; border: 2px solid #80d8ff; background: transparent; color: #fff; border-radius: 10px; cursor: pointer; }
     .opt-btn.active { background: #00e5ff; color: #000; }
-    #startBtn { padding: 18px 38px; font-size: 22px; font-weight: bold; background: #ff5722; color: white; border: none; border-radius: 12px; cursor: pointer; margin-top: 10px; }
-    p { max-width: 390px; line-height: 1.4; color: #cfd8dc; font-size: 14px; margin-bottom: 8px; }
+    #startBtn { padding: 16px 36px; font-size: 22px; font-weight: bold; background: #ff5722; color: white; border: none; border-radius: 12px; cursor: pointer; margin-top: 10px; }
+    p { max-width: 390px; line-height: 1.4; color: #cfd8dc; font-size: 14px; margin-bottom: 6px; }
   </style>
 </head>
 <body>
   <div id="hud">
-    <div class="stat">Coins: <span id="coins">0</span></div>
-    <div class="stat" style="color:#fff; font-size:17px;">Score: <span id="score">0</span></div>
+    <div class="p-hud" style="border-left: 4px solid #ff3d00;">
+      <div style="font-size: 14px; font-weight: bold; color: #ff8a65;" id="p1HudName">Player 1</div>
+      <div class="stat">Coins: <span id="p1Coins">0</span> | Score: <span id="p1Score" style="color:#fff;">0</span></div>
+    </div>
+    <div class="p-hud" id="p2HudBox" style="border-left: 4px solid #00bcd4; display: none;">
+      <div style="font-size: 14px; font-weight: bold; color: #80deea;" id="p2HudName">Player 2</div>
+      <div class="stat">Coins: <span id="p2Coins">0</span> | Score: <span id="p2Score" style="color:#fff;">0</span></div>
+    </div>
     <div id="status">Ready</div>
   </div>
   <button id="recalBtn">Reset Position</button>
 
   <div id="overlay">
     <h1 style="font-size: 28px; color: #ffeb3b; margin-bottom: 10px;">SUBWAY HOME RUNNER</h1>
+
+    <div style="display: flex; gap: 10px; margin-bottom: 12px; justify-content: center;">
+      <input id="p1NameInput" type="text" placeholder="Player 1 Name" maxlength="12"
+             style="padding: 8px 12px; border-radius: 8px; border: 2px solid #ff3d00; font-size: 15px; width: 135px; text-align: center;" />
+      <input id="p2NameInput" type="text" placeholder="Player 2 Name" maxlength="12"
+             style="padding: 8px 12px; border-radius: 8px; border: 2px solid #00bcd4; font-size: 15px; width: 135px; text-align: center; display: none;" />
+    </div>
     
     <p><b>1. Choose Players:</b></p>
     <div class="btn-group" id="playerBtns">
@@ -74,6 +88,7 @@
         document.querySelectorAll('#playerBtns .opt-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         numPlayers = parseInt(btn.dataset.val);
+        document.getElementById('p2NameInput').style.display = (numPlayers === 2) ? 'block' : 'none';
       });
     });
 
@@ -129,17 +144,24 @@
       } catch (e) {}
     }
 
-    // 2. Game State & Players
+    // 2. Game State & Individual Player Stats
     let gameActive = false;
-    let coins = 0;
-    let score = 0;
     let roadOffset = 0;
     let items = [];
 
     const players = [
-      { lane: 1, x: 0, jumpY: 0, velY: 0, isJumping: false, isDucking: false, jetpackTimer: 0, hoodie: '#ff3d00', cap: '#2979ff' },
-      { lane: 2, x: 0, jumpY: 0, velY: 0, isJumping: false, isDucking: false, jetpackTimer: 0, hoodie: '#00bcd4', cap: '#ffeb3b' }
+      { name: 'Player 1', coins: 0, score: 0, lane: 1, x: 0, jumpY: 0, velY: 0, isJumping: false, isDucking: false, jetpackTimer: 0, hoodie: '#ff3d00', cap: '#2979ff' },
+      { name: 'Player 2', coins: 0, score: 0, lane: 2, x: 0, jumpY: 0, velY: 0, isJumping: false, isDucking: false, jetpackTimer: 0, hoodie: '#00bcd4', cap: '#ffeb3b' }
     ];
+
+    function updateHUD() {
+      document.getElementById('p1Coins').innerText = players[0].coins;
+      document.getElementById('p1Score').innerText = Math.floor(players[0].score / 5);
+      if (numPlayers === 2) {
+        document.getElementById('p2Coins').innerText = players[1].coins;
+        document.getElementById('p2Score').innerText = Math.floor(players[1].score / 5);
+      }
+    }
 
     function triggerJump(pIdx) {
       const p = players[pIdx];
@@ -173,7 +195,6 @@
       });
 
       const bonusLane = (trainLane + 1 + Math.floor(Math.random() * 2)) % 3;
-      // 20% chance to spawn a Jetpack power-up instead of regular coins
       if (Math.random() < 0.2) {
         items.push({ type: 'jetpack', lane: bonusLane, z: 0.02 });
       } else {
@@ -183,7 +204,7 @@
       }
     }, 1700);
 
-    // 3. Touch & Keyboard Controls (P1 = Arrows/Swipe, P2 = A/D/W/S)
+    // 3. Touch & Keyboard Controls
     window.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowLeft' && players[0].lane > 0) players[0].lane--;
       if (e.key === 'ArrowRight' && players[0].lane < 2) players[0].lane++;
@@ -253,7 +274,6 @@
         if (baseTopY[pIdx] === null) baseTopY[pIdx] = highestY;
         else baseTopY[pIdx] = baseTopY[pIdx] * 0.96 + highestY * 0.04;
 
-        // Map X within player's zone to Lanes 0, 1, 2
         const zoneStart = numPlayers === 1 ? 0 : (pIdx === 0 ? 0 : 32);
         const zoneWidth = numPlayers === 1 ? 64 : 32;
         const relX = (avgX - zoneStart) / zoneWidth;
@@ -284,7 +304,6 @@
           if (numPlayers === 1) {
             trackZone(frame, 4, 60, 0);
           } else {
-            // Mirrored camera: rawX 32..60 is Left side of screen (P1), rawX 4..32 is Right side (P2)
             trackZone(frame, 32, 60, 0);
             trackZone(frame, 4, 32, 1);
           }
@@ -311,6 +330,12 @@
     }
 
     document.getElementById('startBtn').addEventListener('click', () => {
+      players[0].name = document.getElementById('p1NameInput').value.trim() || 'Player 1';
+      players[1].name = document.getElementById('p2NameInput').value.trim() || 'Player 2';
+      document.getElementById('p1HudName').innerText = players[0].name;
+      document.getElementById('p2HudName').innerText = players[1].name;
+      document.getElementById('p2HudBox').style.display = (numPlayers === 2) ? 'block' : 'none';
+
       document.getElementById('overlay').style.display = 'none';
       document.getElementById('recalBtn').style.display = 'block';
       players[0].lane = numPlayers === 2 ? 0 : 1;
@@ -357,7 +382,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Speed boost if any player has Jetpack active
       const hasJetpack = players.some(p => p.jetpackTimer > 0);
       const currentSpeed = hasJetpack ? baseSpeed * 1.6 : baseSpeed;
 
@@ -389,20 +413,20 @@
 
       if (!gameActive) return;
 
-      // Update Player Physics & Jetpacks
+      // Update Player Physics, Jetpacks, & Individual Distance Score
       const activeCount = numPlayers;
       for (let idx = 0; idx < activeCount; idx++) {
         const p = players[idx];
+        p.score++;
+
         if (p.jetpackTimer > 0) {
           p.jetpackTimer--;
-          p.jumpY += (195 - p.jumpY) * 0.15; // Hover high in the sky
+          p.jumpY += (195 - p.jumpY) * 0.15;
           p.isJumping = false;
-          // Auto-collect shower of bonus coins while flying
           if (p.jetpackTimer % 12 === 0) {
-            coins++;
-            score += 50;
+            p.coins++;
+            p.score += 50;
             playSound('coin');
-            document.getElementById('coins').innerText = coins;
           }
         } else if (p.isJumping || p.jumpY > 0) {
           p.jumpY += p.velY;
@@ -438,9 +462,8 @@
             const p = players[idx];
             if (it.z > 0.82 && it.z < 0.94 && it.lane === p.lane && p.jumpY < 95) {
               playSound('coin');
-              coins++;
-              score += 50;
-              document.getElementById('coins').innerText = coins;
+              p.coins++;
+              p.score += 50;
               items.splice(i, 1);
               break;
             }
@@ -448,7 +471,6 @@
         } else if (it.type === 'jetpack') {
           const jw = 34 * proj.scale;
           const jh = 46 * proj.scale;
-          // Twin Rocket Cylinders
           ctx.fillStyle = '#ff1744';
           ctx.fillRect(proj.x - jw * 0.5, proj.y - jh * 1.3, jw * 0.42, jh);
           ctx.fillRect(proj.x + jw * 0.08, proj.y - jh * 1.3, jw * 0.42, jh);
@@ -459,7 +481,7 @@
             const p = players[idx];
             if (it.z > 0.82 && it.z < 0.94 && it.lane === p.lane) {
               playSound('jetpack');
-              p.jetpackTimer = 420; // ~7 seconds of flight
+              p.jetpackTimer = 420;
               items.splice(i, 1);
               break;
             }
@@ -484,9 +506,8 @@
             const p = players[idx];
             if (it.z > 0.83 && it.z < 0.93 && it.lane === p.lane && p.jumpY < 110) {
               playSound('crash');
-              score = 0;
-              coins = 0;
-              document.getElementById('coins').innerText = 0;
+              p.score = 0;
+              p.coins = 0;
               items.splice(i, 1);
               break;
             }
@@ -496,7 +517,7 @@
         if (it.z > 1.08) items.splice(i, 1);
       }
 
-      // Draw Active Players
+      // Draw Active Players & Floating Name Tags
       for (let idx = 0; idx < activeCount; idx++) {
         const p = players[idx];
         const targetPos = project(p.lane, 0.88);
@@ -506,13 +527,11 @@
         const charH = p.isDucking ? 55 : 105;
         const charW = 50;
 
-        // Ground Shadow
         ctx.fillStyle = 'rgba(0,0,0,0.35)';
         ctx.beginPath();
         ctx.ellipse(p.x, targetPos.y + 4, 30, 9, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Jetpack Flame Trail if flying
         if (p.jetpackTimer > 0) {
           ctx.fillStyle = Math.random() > 0.5 ? '#ff9100' : '#ffea00';
           ctx.beginPath();
@@ -522,13 +541,11 @@
           ctx.fill();
         }
 
-        // Backpack & Hoodie
         ctx.fillStyle = p.jetpackTimer > 0 ? '#ff1744' : '#ffea00';
         ctx.fillRect(p.x - charW/2 - 6, py - charH * 0.75, charW + 12, charH * 0.45);
         ctx.fillStyle = p.hoodie;
         ctx.fillRect(p.x - charW/2, py - charH * 0.8, charW, charH * 0.65);
 
-        // Head & Cap
         if (!p.isDucking) {
           ctx.fillStyle = '#ffcc80';
           ctx.beginPath();
@@ -538,10 +555,17 @@
           ctx.fillStyle = p.cap;
           ctx.fillRect(p.x - 21, py - charH * 1.12, 42, 11);
         }
+
+        // Floating Name Tag
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000';
+        ctx.fillText(p.name, p.x + 1, py - charH * 1.25 + 1);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(p.name, p.x, py - charH * 1.25);
       }
 
-      score++;
-      document.getElementById('score').innerText = Math.floor(score / 5);
+      updateHUD();
     }
     loop();
   </script>
