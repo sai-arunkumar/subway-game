@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Home Subway Runner - Deluxe</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { overflow: hidden; background: #1a237e; font-family: sans-serif; touch-action: none; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #cam { position: absolute; bottom: 12px; right: 12px; width: 115px; height: 86px; object-fit: cover; border: 3px solid #fff; border-radius: 12px; transform: scaleX(-1); z-index: 10; background: #000; }
+    #hud { position: absolute; top: 12px; left: 16px; z-index: 10; color: #fff; text-shadow: 2px 2px 4px #000; }
+    .stat { font-size: 22px; font-weight: bold; color: #ffeb3b; }
+    #status { font-size: 13px; color: #80d8ff; margin-top: 3px; }
+    #recalBtn { position: absolute; top: 12px; right: 14px; padding: 10px 14px; font-size: 13px; font-weight: bold; background: #00e676; color: #000; border: none; border-radius: 8px; cursor: pointer; z-index: 15; display: none; }
+    #overlay { position: absolute; inset: 0; background: rgba(10, 15, 40, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; color: white; text-align: center; padding: 20px; }
+    .btn-group { display: flex; gap: 10px; margin: 12px 0 18px 0; flex-wrap: wrap; justify-content: center; }
+    .opt-btn { padding: 10px 18px; font-size: 16px; font-weight: bold; border: 2px solid #80d8ff; background: transparent; color: #fff; border-radius: 10px; cursor: pointer; }
+    .opt-btn.active { background: #00e5ff; color: #000; }
+    #startBtn { padding: 18px 38px; font-size: 22px; font-weight: bold; background: #ff5722; color: white; border: none; border-radius: 12px; cursor: pointer; margin-top: 10px; }
+    p { max-width: 390px; line-height: 1.4; color: #cfd8dc; font-size: 14px; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="stat">Coins: <span id="coins">0</span></div>
+    <div class="stat" style="color:#fff; font-size:17px;">Score: <span id="score">0</span></div>
+    <div id="status">Ready</div>
+  </div>
+  <button id="recalBtn">Reset Position</button>
+
+  <div id="overlay">
+    <h1 style="font-size: 28px; color: #ffeb3b; margin-bottom: 10px;">SUBWAY HOME RUNNER</h1>
+    
+    <p><b>1. Choose Players:</b></p>
+    <div class="btn-group" id="playerBtns">
+      <button class="opt-btn active" data-val="1">1 Player</button>
+      <button class="opt-btn" data-val="2">2 Players (Side-by-Side)</button>
+    </div>
+
+    <p><b>2. Choose Speed Level:</b></p>
+    <div class="btn-group" id="speedBtns">
+      <button class="opt-btn active" data-val="0.008">Easy (Kids)</button>
+      <button class="opt-btn" data-val="0.012">Medium</button>
+      <button class="opt-btn" data-val="0.017">Fast</button>
+    </div>
+
+    <p>Grab <b>Jetpacks</b> to fly over trains! Step Left/Right, Jump, or Squat.</p>
+    <button id="startBtn">Start Camera &amp; Play</button>
+  </div>
+
+  <video id="cam" autoplay playsinline muted></video>
+  <canvas id="gameCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const video = document.getElementById('cam');
+    const statusEl = document.getElementById('status');
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Option Selectors
+    let numPlayers = 1;
+    let baseSpeed = 0.008;
+
+    document.querySelectorAll('#playerBtns .opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#playerBtns .opt-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        numPlayers = parseInt(btn.dataset.val);
+      });
+    });
+
+    document.querySelectorAll('#speedBtns .opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#speedBtns .opt-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        baseSpeed = parseFloat(btn.dataset.val);
+      });
+    });
+
+    // 1. Built-in Sound Synthesizer
+    let audioCtx = null;
+    function playSound(type) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'coin') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(980, now);
+          osc.frequency.setValueAtTime(1320, now + 0.07);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+          osc.start(now); osc.stop(now + 0.22);
+        } else if (type === 'jump') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(620, now + 0.25);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+          osc.start(now); osc.stop(now + 0.25);
+        } else if (type === 'jetpack') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.5);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+          osc.start(now); osc.stop(now + 0.5);
+        } else if (type === 'crash') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(40, now + 0.35);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+          osc.start(now); osc.stop(now + 0.35);
+        }
+      } catch (e) {}
+    }
+
+    // 2. Game State & Players
+    let gameActive = false;
+    let coins = 0;
+    let score = 0;
+    let roadOffset = 0;
+    let items = [];
+
+    const players = [
+      { lane: 1, x: 0, jumpY: 0, velY: 0, isJumping: false, isDucking: false, jetpackTimer: 0, hoodie: '#ff3d00', cap: '#2979ff' },
+      { lane: 2, x: 0, jumpY: 0, velY: 0, isJumping: false, isDucking: false, jetpackTimer: 0, hoodie: '#00bcd4', cap: '#ffeb3b' }
+    ];
+
+    function triggerJump(pIdx) {
+      const p = players[pIdx];
+      if (!p.isJumping && p.jetpackTimer <= 0) {
+        p.velY = 19;
+        p.isJumping = true;
+        p.isDucking = false;
+        playSound('jump');
+      }
+    }
+
+    function triggerDuck(pIdx) {
+      const p = players[pIdx];
+      if (!p.isJumping && p.jetpackTimer <= 0) {
+        p.isDucking = true;
+        clearTimeout(p.duckTimer);
+        p.duckTimer = setTimeout(() => { p.isDucking = false; }, 750);
+      }
+    }
+
+    // Spawn Trains, Coins, and Jetpacks
+    setInterval(() => {
+      if (!gameActive) return;
+      const trainLane = Math.floor(Math.random() * 3);
+      const colors = ['#1565c0', '#c62828', '#2e7d32', '#6a1b9a'];
+      items.push({
+        type: 'train',
+        lane: trainLane,
+        z: 0.02,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      });
+
+      const bonusLane = (trainLane + 1 + Math.floor(Math.random() * 2)) % 3;
+      // 20% chance to spawn a Jetpack power-up instead of regular coins
+      if (Math.random() < 0.2) {
+        items.push({ type: 'jetpack', lane: bonusLane, z: 0.02 });
+      } else {
+        for (let i = 0; i < 3; i++) {
+          items.push({ type: 'coin', lane: bonusLane, z: 0.02 - (i * 0.04) });
+        }
+      }
+    }, 1700);
+
+    // 3. Touch & Keyboard Controls (P1 = Arrows/Swipe, P2 = A/D/W/S)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' && players[0].lane > 0) players[0].lane--;
+      if (e.key === 'ArrowRight' && players[0].lane < 2) players[0].lane++;
+      if (e.key === 'ArrowUp' || e.key === ' ') triggerJump(0);
+      if (e.key === 'ArrowDown') triggerDuck(0);
+
+      if (numPlayers === 2) {
+        if ((e.key === 'a' || e.key === 'A') && players[1].lane > 0) players[1].lane--;
+        if ((e.key === 'd' || e.key === 'D') && players[1].lane < 2) players[1].lane++;
+        if (e.key === 'w' || e.key === 'W') triggerJump(1);
+        if (e.key === 's' || e.key === 'S') triggerDuck(1);
+      }
+    });
+
+    let touchX = 0, touchY = 0;
+    window.addEventListener('touchstart', (e) => {
+      touchX = e.touches[0].clientX;
+      touchY = e.touches[0].clientY;
+    });
+    window.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchX;
+      const dy = e.changedTouches[0].clientY - touchY;
+      const pIdx = (numPlayers === 2 && touchX > canvas.width / 2) ? 1 : 0;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx < -30 && players[pIdx].lane > 0) players[pIdx].lane--;
+        if (dx > 30 && players[pIdx].lane < 2) players[pIdx].lane++;
+      } else {
+        if (dy < -30) triggerJump(pIdx);
+        if (dy > 30) triggerDuck(pIdx);
+      }
+    });
+
+    // 4. Anti-Flicker Webcam Motion Tracker (Supports 1 or 2 Players)
+    const motionCanvas = document.createElement('canvas');
+    motionCanvas.width = 64;
+    motionCanvas.height = 48;
+    const mCtx = motionCanvas.getContext('2d', { willReadFrequently: true });
+    let prevFrame = null;
+    let baseTopY = [null, null];
+    let jumpCooldown = [0, 0];
+
+    document.getElementById('recalBtn').addEventListener('click', () => {
+      baseTopY = [null, null];
+      statusEl.innerText = 'Stand still to reset...';
+    });
+
+    function trackZone(frame, minX, maxX, pIdx) {
+      let sumX = 0, count = 0, highestY = 48;
+      for (let y = 4; y < 44; y++) {
+        for (let rawX = minX; rawX < maxX; rawX++) {
+          const i = (y * 64 + rawX) * 4;
+          const diff = Math.abs(frame[i] - prevFrame[i]) +
+                       Math.abs(frame[i+1] - prevFrame[i+1]) +
+                       Math.abs(frame[i+2] - prevFrame[i+2]);
+          if (diff > 140) {
+            const mirroredX = 64 - rawX;
+            sumX += mirroredX;
+            if (y < highestY) highestY = y;
+            count++;
+          }
+        }
+      }
+
+      const minPixels = numPlayers === 1 ? 65 : 35;
+      if (count > minPixels) {
+        const avgX = sumX / count;
+        if (baseTopY[pIdx] === null) baseTopY[pIdx] = highestY;
+        else baseTopY[pIdx] = baseTopY[pIdx] * 0.96 + highestY * 0.04;
+
+        // Map X within player's zone to Lanes 0, 1, 2
+        const zoneStart = numPlayers === 1 ? 0 : (pIdx === 0 ? 0 : 32);
+        const zoneWidth = numPlayers === 1 ? 64 : 32;
+        const relX = (avgX - zoneStart) / zoneWidth;
+
+        if (relX < 0.36) players[pIdx].lane = 0;
+        else if (relX > 0.64) players[pIdx].lane = 2;
+        else players[pIdx].lane = 1;
+
+        if (highestY < baseTopY[pIdx] - 8 && jumpCooldown[pIdx] === 0) {
+          triggerJump(pIdx);
+          jumpCooldown[pIdx] = 25;
+        } else if (highestY > baseTopY[pIdx] + 9) {
+          triggerDuck(pIdx);
+        }
+        statusEl.innerText = numPlayers === 1 ? 'Body Tracked!' : '2-Player Tracking Active!';
+      }
+    }
+
+    function processCameraMotion() {
+      if (jumpCooldown[0] > 0) jumpCooldown[0]--;
+      if (jumpCooldown[1] > 0) jumpCooldown[1]--;
+
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        mCtx.drawImage(video, 0, 0, 64, 48);
+        const frame = mCtx.getImageData(0, 0, 64, 48).data;
+
+        if (prevFrame) {
+          if (numPlayers === 1) {
+            trackZone(frame, 4, 60, 0);
+          } else {
+            // Mirrored camera: rawX 32..60 is Left side of screen (P1), rawX 4..32 is Right side (P2)
+            trackZone(frame, 32, 60, 0);
+            trackZone(frame, 4, 32, 1);
+          }
+        }
+        prevFrame = new Uint8ClampedArray(frame);
+      }
+      requestAnimationFrame(processCameraMotion);
+    }
+
+    async function initCamera() {
+      try {
+        statusEl.innerText = 'Requesting camera...';
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: 320, height: 240 },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+        statusEl.innerText = 'Camera On - Step back!';
+        processCameraMotion();
+      } catch (err) {
+        statusEl.innerText = 'Swipe/Keys Mode (No Camera)';
+      }
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      document.getElementById('overlay').style.display = 'none';
+      document.getElementById('recalBtn').style.display = 'block';
+      players[0].lane = numPlayers === 2 ? 0 : 1;
+      players[1].lane = 2;
+      gameActive = true;
+      initCamera();
+    });
+
+    // 5. 3D-Perspective Rendering Loop
+    function project(lane, z) {
+      const horizonY = canvas.height * 0.36;
+      const groundH = canvas.height - horizonY;
+      const y = horizonY + Math.pow(z, 1.35) * groundH;
+      const spread = 0.14 + z * 0.86;
+      const laneOffset = (lane - 1) * (canvas.width * 0.28) * spread;
+      const x = (canvas.width / 2) + laneOffset;
+      return { x, y, scale: spread };
+    }
+
+    function loop() {
+      requestAnimationFrame(loop);
+
+      const w = canvas.width;
+      const h = canvas.height;
+      const horizonY = h * 0.36;
+
+      // Sky
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, '#0288d1');
+      skyGrad.addColorStop(1, '#81d4fa');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, horizonY);
+
+      // Grass & Track Bed
+      ctx.fillStyle = '#43a047';
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      ctx.fillStyle = '#455a64';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.42, horizonY);
+      ctx.lineTo(w * 0.58, horizonY);
+      ctx.lineTo(w * 0.98, h);
+      ctx.lineTo(w * 0.02, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Speed boost if any player has Jetpack active
+      const hasJetpack = players.some(p => p.jetpackTimer > 0);
+      const currentSpeed = hasJetpack ? baseSpeed * 1.6 : baseSpeed;
+
+      // Wooden Sleepers
+      if (gameActive) roadOffset = (roadOffset + currentSpeed * 1.3) % 0.08;
+      ctx.fillStyle = '#5d4037';
+      for (let z = roadOffset; z < 1; z += 0.08) {
+        if (z <= 0) continue;
+        const leftP = project(0, z);
+        const rightP = project(2, z);
+        const tieW = (rightP.x - leftP.x) * 1.35;
+        const tieH = Math.max(2, 10 * leftP.scale);
+        ctx.fillRect((w / 2) - tieW / 2, leftP.y, tieW, tieH);
+      }
+
+      // 3 Steel Rails
+      [0, 1, 2].forEach(lane => {
+        const top = project(lane, 0.01);
+        const bot = project(lane, 1);
+        ctx.strokeStyle = '#cfd8dc';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(top.x - 6, top.y);
+        ctx.lineTo(bot.x - 28, bot.y);
+        ctx.moveTo(top.x + 6, top.y);
+        ctx.lineTo(bot.x + 28, bot.y);
+        ctx.stroke();
+      });
+
+      if (!gameActive) return;
+
+      // Update Player Physics & Jetpacks
+      const activeCount = numPlayers;
+      for (let idx = 0; idx < activeCount; idx++) {
+        const p = players[idx];
+        if (p.jetpackTimer > 0) {
+          p.jetpackTimer--;
+          p.jumpY += (195 - p.jumpY) * 0.15; // Hover high in the sky
+          p.isJumping = false;
+          // Auto-collect shower of bonus coins while flying
+          if (p.jetpackTimer % 12 === 0) {
+            coins++;
+            score += 50;
+            playSound('coin');
+            document.getElementById('coins').innerText = coins;
+          }
+        } else if (p.isJumping || p.jumpY > 0) {
+          p.jumpY += p.velY;
+          p.velY -= 0.55;
+          if (p.jumpY <= 0) {
+            p.jumpY = 0;
+            p.velY = 0;
+            p.isJumping = false;
+          }
+        }
+      }
+
+      // Update & Draw Trains, Coins, and Jetpacks
+      items.sort((a, b) => a.z - b.z);
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.z += currentSpeed;
+        if (it.z <= 0) continue;
+
+        const proj = project(it.lane, it.z);
+
+        if (it.type === 'coin') {
+          const r = 22 * proj.scale;
+          ctx.fillStyle = '#ffd600';
+          ctx.beginPath();
+          ctx.arc(proj.x, proj.y - r * 1.4, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ff6f00';
+          ctx.lineWidth = 3 * proj.scale;
+          ctx.stroke();
+
+          for (let idx = 0; idx < activeCount; idx++) {
+            const p = players[idx];
+            if (it.z > 0.82 && it.z < 0.94 && it.lane === p.lane && p.jumpY < 95) {
+              playSound('coin');
+              coins++;
+              score += 50;
+              document.getElementById('coins').innerText = coins;
+              items.splice(i, 1);
+              break;
+            }
+          }
+        } else if (it.type === 'jetpack') {
+          const jw = 34 * proj.scale;
+          const jh = 46 * proj.scale;
+          // Twin Rocket Cylinders
+          ctx.fillStyle = '#ff1744';
+          ctx.fillRect(proj.x - jw * 0.5, proj.y - jh * 1.3, jw * 0.42, jh);
+          ctx.fillRect(proj.x + jw * 0.08, proj.y - jh * 1.3, jw * 0.42, jh);
+          ctx.fillStyle = '#ffea00';
+          ctx.fillRect(proj.x - jw * 0.4, proj.y - jh * 0.3, jw * 0.8, jh * 0.25);
+
+          for (let idx = 0; idx < activeCount; idx++) {
+            const p = players[idx];
+            if (it.z > 0.82 && it.z < 0.94 && it.lane === p.lane) {
+              playSound('jetpack');
+              p.jetpackTimer = 420; // ~7 seconds of flight
+              items.splice(i, 1);
+              break;
+            }
+          }
+        } else if (it.type === 'train') {
+          const tw = 135 * proj.scale;
+          const th = 150 * proj.scale;
+          const tx = proj.x - tw / 2;
+          const ty = proj.y - th;
+
+          ctx.fillStyle = it.color;
+          ctx.fillRect(tx, ty, tw, th);
+          ctx.fillStyle = '#80d8ff';
+          ctx.fillRect(tx + tw * 0.12, ty + th * 0.12, tw * 0.76, th * 0.32);
+          ctx.fillStyle = '#ffff00';
+          ctx.beginPath();
+          ctx.arc(tx + tw * 0.25, ty + th * 0.75, 10 * proj.scale, 0, Math.PI * 2);
+          ctx.arc(tx + tw * 0.75, ty + th * 0.75, 10 * proj.scale, 0, Math.PI * 2);
+          ctx.fill();
+
+          for (let idx = 0; idx < activeCount; idx++) {
+            const p = players[idx];
+            if (it.z > 0.83 && it.z < 0.93 && it.lane === p.lane && p.jumpY < 110) {
+              playSound('crash');
+              score = 0;
+              coins = 0;
+              document.getElementById('coins').innerText = 0;
+              items.splice(i, 1);
+              break;
+            }
+          }
+        }
+
+        if (it.z > 1.08) items.splice(i, 1);
+      }
+
+      // Draw Active Players
+      for (let idx = 0; idx < activeCount; idx++) {
+        const p = players[idx];
+        const targetPos = project(p.lane, 0.88);
+        const sideOffset = (numPlayers === 2) ? (idx === 0 ? -18 : 18) : 0;
+        p.x += ((targetPos.x + sideOffset) - p.x) * 0.22;
+        const py = targetPos.y - p.jumpY;
+        const charH = p.isDucking ? 55 : 105;
+        const charW = 50;
+
+        // Ground Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, targetPos.y + 4, 30, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Jetpack Flame Trail if flying
+        if (p.jetpackTimer > 0) {
+          ctx.fillStyle = Math.random() > 0.5 ? '#ff9100' : '#ffea00';
+          ctx.beginPath();
+          ctx.moveTo(p.x - 16, py - 15);
+          ctx.lineTo(p.x + 16, py - 15);
+          ctx.lineTo(p.x, py + 35 + Math.random() * 20);
+          ctx.fill();
+        }
+
+        // Backpack & Hoodie
+        ctx.fillStyle = p.jetpackTimer > 0 ? '#ff1744' : '#ffea00';
+        ctx.fillRect(p.x - charW/2 - 6, py - charH * 0.75, charW + 12, charH * 0.45);
+        ctx.fillStyle = p.hoodie;
+        ctx.fillRect(p.x - charW/2, py - charH * 0.8, charW, charH * 0.65);
+
+        // Head & Cap
+        if (!p.isDucking) {
+          ctx.fillStyle = '#ffcc80';
+          ctx.beginPath();
+          ctx.arc(p.x, py - charH * 0.95, 19, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = p.cap;
+          ctx.fillRect(p.x - 21, py - charH * 1.12, 42, 11);
+        }
+      }
+
+      score++;
+      document.getElementById('score').innerText = Math.floor(score / 5);
+    }
+    loop();
+  </script>
+</body>
+</html>
