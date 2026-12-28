@@ -3,64 +3,85 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Home Subway Runner - Deluxe</title>
+  <title>Home Motion Runner - Ultimate</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { overflow: hidden; background: #1a237e; font-family: sans-serif; touch-action: none; }
     canvas { display: block; width: 100vw; height: 100vh; }
     #cam { position: absolute; bottom: 12px; right: 12px; width: 115px; height: 86px; object-fit: cover; border: 3px solid #fff; border-radius: 12px; transform: scaleX(-1); z-index: 10; background: #000; }
-    #hud { position: absolute; top: 12px; left: 16px; z-index: 10; color: #fff; text-shadow: 2px 2px 4px #000; }
-    .p-hud { margin-bottom: 8px; padding: 4px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.35); }
-    .stat { font-size: 18px; font-weight: bold; color: #ffeb3b; }
-    #status { font-size: 13px; color: #80d8ff; margin-top: 3px; }
+    #hud { position: absolute; top: 12px; left: 14px; z-index: 10; color: #fff; text-shadow: 2px 2px 4px #000; }
+    .p-hud { margin-bottom: 6px; padding: 5px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.45); }
+    .stat { font-size: 16px; font-weight: bold; color: #ffeb3b; }
+    .hearts { font-size: 15px; letter-spacing: 2px; margin-top: 2px; }
+    #highScoreBadge { font-size: 14px; font-weight: bold; color: #00e676; background: rgba(0,0,0,0.5); padding: 4px 10px; border-radius: 8px; display: inline-block; margin-bottom: 6px; }
+    #status { font-size: 12px; color: #80d8ff; margin-top: 2px; }
     #recalBtn { position: absolute; top: 12px; right: 14px; padding: 10px 14px; font-size: 13px; font-weight: bold; background: #00e676; color: #000; border: none; border-radius: 8px; cursor: pointer; z-index: 15; display: none; }
-    #overlay { position: absolute; inset: 0; background: rgba(10, 15, 40, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; color: white; text-align: center; padding: 20px; }
-    .btn-group { display: flex; gap: 10px; margin: 10px 0 14px 0; flex-wrap: wrap; justify-content: center; }
-    .opt-btn { padding: 10px 18px; font-size: 16px; font-weight: bold; border: 2px solid #80d8ff; background: transparent; color: #fff; border-radius: 10px; cursor: pointer; }
+    .screen-overlay { position: absolute; inset: 0; background: rgba(10, 15, 40, 0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; color: white; text-align: center; padding: 18px; overflow-y: auto; }
+    .btn-group { display: flex; gap: 8px; margin: 6px 0 12px 0; flex-wrap: wrap; justify-content: center; }
+    .opt-btn { padding: 8px 14px; font-size: 14px; font-weight: bold; border: 2px solid #80d8ff; background: transparent; color: #fff; border-radius: 10px; cursor: pointer; }
     .opt-btn.active { background: #00e5ff; color: #000; }
-    #startBtn { padding: 16px 36px; font-size: 22px; font-weight: bold; background: #ff5722; color: white; border: none; border-radius: 12px; cursor: pointer; margin-top: 10px; }
-    p { max-width: 390px; line-height: 1.4; color: #cfd8dc; font-size: 14px; margin-bottom: 6px; }
+    .action-btn { padding: 15px 34px; font-size: 20px; font-weight: bold; background: #ff5722; color: white; border: none; border-radius: 12px; cursor: pointer; margin-top: 10px; }
+    p { max-width: 390px; line-height: 1.35; color: #cfd8dc; font-size: 13px; margin-bottom: 4px; }
   </style>
 </head>
 <body>
   <div id="hud">
+    <div id="highScoreBadge">🏆 Best: <span id="bestScore">0</span></div>
     <div class="p-hud" style="border-left: 4px solid #ff3d00;">
       <div style="font-size: 14px; font-weight: bold; color: #ff8a65;" id="p1HudName">Player 1</div>
-      <div class="stat">Coins: <span id="p1Coins">0</span> | Score: <span id="p1Score" style="color:#fff;">0</span></div>
+      <div class="stat">🪙 <span id="p1Coins">0</span> | ⭐ <span id="p1Score" style="color:#fff;">0</span></div>
+      <div class="hearts" id="p1Hearts">❤️❤️❤️</div>
     </div>
     <div class="p-hud" id="p2HudBox" style="border-left: 4px solid #00bcd4; display: none;">
       <div style="font-size: 14px; font-weight: bold; color: #80deea;" id="p2HudName">Player 2</div>
-      <div class="stat">Coins: <span id="p2Coins">0</span> | Score: <span id="p2Score" style="color:#fff;">0</span></div>
+      <div class="stat">🪙 <span id="p2Coins">0</span> | ⭐ <span id="p2Score" style="color:#fff;">0</span></div>
+      <div class="hearts" id="p2Hearts">❤️❤️❤️</div>
     </div>
     <div id="status">Ready</div>
   </div>
   <button id="recalBtn">Reset Position</button>
 
-  <div id="overlay">
-    <h1 style="font-size: 28px; color: #ffeb3b; margin-bottom: 10px;">SUBWAY HOME RUNNER</h1>
+  <!-- Start Screen -->
+  <div id="overlay" class="screen-overlay">
+    <h1 style="font-size: 26px; color: #ffeb3b; margin-bottom: 8px;">HOME MOTION RUNNER</h1>
+    <div style="color: #00e676; font-weight: bold; margin-bottom: 10px;">🏆 Family Best Score: <span id="startBest">0</span></div>
 
-    <div style="display: flex; gap: 10px; margin-bottom: 12px; justify-content: center;">
+    <div style="display: flex; gap: 10px; margin-bottom: 10px; justify-content: center;">
       <input id="p1NameInput" type="text" placeholder="Player 1 Name" maxlength="12"
-             style="padding: 8px 12px; border-radius: 8px; border: 2px solid #ff3d00; font-size: 15px; width: 135px; text-align: center;" />
+             style="padding: 8px 10px; border-radius: 8px; border: 2px solid #ff3d00; font-size: 14px; width: 135px; text-align: center;" />
       <input id="p2NameInput" type="text" placeholder="Player 2 Name" maxlength="12"
-             style="padding: 8px 12px; border-radius: 8px; border: 2px solid #00bcd4; font-size: 15px; width: 135px; text-align: center; display: none;" />
+             style="padding: 8px 10px; border-radius: 8px; border: 2px solid #00bcd4; font-size: 14px; width: 135px; text-align: center; display: none;" />
     </div>
     
-    <p><b>1. Choose Players:</b></p>
+    <p><b>1. Players:</b></p>
     <div class="btn-group" id="playerBtns">
       <button class="opt-btn active" data-val="1">1 Player</button>
-      <button class="opt-btn" data-val="2">2 Players (Side-by-Side)</button>
+      <button class="opt-btn" data-val="2">2 Players</button>
     </div>
 
-    <p><b>2. Choose Speed Level:</b></p>
+    <p><b>2. World Theme:</b></p>
+    <div class="btn-group" id="themeBtns">
+      <button class="opt-btn active" data-val="subway">🚆 City Subway</button>
+      <button class="opt-btn" data-val="space">🚀 Outer Space</button>
+      <button class="opt-btn" data-val="jungle">🌴 Jungle Dash</button>
+    </div>
+
+    <p><b>3. Speed Level:</b></p>
     <div class="btn-group" id="speedBtns">
       <button class="opt-btn active" data-val="0.008">Easy (Kids)</button>
       <button class="opt-btn" data-val="0.012">Medium</button>
       <button class="opt-btn" data-val="0.017">Fast</button>
     </div>
 
-    <p>Grab <b>Jetpacks</b> to fly over trains! Step Left/Right, Jump, or Squat.</p>
-    <button id="startBtn">Start Camera &amp; Play</button>
+    <button id="startBtn" class="action-btn">Start Camera &amp; Play</button>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameOverOverlay" class="screen-overlay" style="display: none;">
+    <h1 style="font-size: 32px; color: #ff5252; margin-bottom: 10px;">RUN COMPLETE!</h1>
+    <div id="finalResults" style="font-size: 18px; line-height: 1.6; margin-bottom: 14px; color: #fff;"></div>
+    <div style="font-size: 20px; font-weight: bold; color: #00e676; margin-bottom: 16px;">🏆 Best Score: <span id="endBest">0</span></div>
+    <button id="restartBtn" class="action-btn">Play Again</button>
   </div>
 
   <video id="cam" autoplay playsinline muted></video>
@@ -79,9 +100,25 @@
     window.addEventListener('resize', resize);
     resize();
 
+    // Load Saved High Score
+    let savedBest = parseInt(localStorage.getItem('homeRunnerBest') || '0');
+    function refreshBestDisplays() {
+      document.getElementById('bestScore').innerText = savedBest;
+      document.getElementById('startBest').innerText = savedBest;
+      document.getElementById('endBest').innerText = savedBest;
+    }
+    refreshBestDisplays();
+
     // Option Selectors
     let numPlayers = 1;
     let baseSpeed = 0.008;
+    let currentTheme = 'subway';
+
+    const themes = {
+      subway: { skyTop: '#0288d1', skyBot: '#81d4fa', side: '#43a047', track: '#455a64', tie: '#5d4037', rail: '#cfd8dc', obsColors: ['#1565c0', '#c62828', '#2e7d32', '#6a1b9a'] },
+      space:  { skyTop: '#090a1a', skyBot: '#1a237e', side: '#12005e', track: '#263238', tie: '#00e5ff', rail: '#ff4081', obsColors: ['#6200ea', '#d50000', '#00bfa5', '#ff6d00'] },
+      jungle: { skyTop: '#f57f17', skyBot: '#ffe082', side: '#2e7d32', track: '#6d4c41', tie: '#3e2723', rail: '#a1887f', obsColors: ['#4e342e', '#5d4037', '#33691e', '#bf360c'] }
+    };
 
     document.querySelectorAll('#playerBtns .opt-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -89,6 +126,14 @@
         btn.classList.add('active');
         numPlayers = parseInt(btn.dataset.val);
         document.getElementById('p2NameInput').style.display = (numPlayers === 2) ? 'block' : 'none';
+      });
+    });
+
+    document.querySelectorAll('#themeBtns .opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#themeBtns .opt-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTheme = btn.dataset.val;
       });
     });
 
@@ -146,25 +191,57 @@
 
     // 2. Game State & Individual Player Stats
     let gameActive = false;
+    let cameraStarted = false;
     let roadOffset = 0;
     let items = [];
 
     const players = [
-      { name: 'Player 1', coins: 0, score: 0, lane: 1, x: 0, jumpY: 0, velY: 0, isJumping: false, isDucking: false, jetpackTimer: 0, hoodie: '#ff3d00', cap: '#2979ff' },
-      { name: 'Player 2', coins: 0, score: 0, lane: 2, x: 0, jumpY: 0, velY: 0, isJumping: false, isDucking: false, jetpackTimer: 0, hoodie: '#00bcd4', cap: '#ffeb3b' }
+      { name: 'Player 1', lives: 3, invuln: 0, coins: 0, score: 0, lane: 1, x: 0, jumpY: 0, velY: 0, isJumping: false, isDucking: false, jetpackTimer: 0, hoodie: '#ff3d00', cap: '#2979ff' },
+      { name: 'Player 2', lives: 3, invuln: 0, coins: 0, score: 0, lane: 2, x: 0, jumpY: 0, velY: 0, isJumping: false, isDucking: false, jetpackTimer: 0, hoodie: '#00bcd4', cap: '#ffeb3b' }
     ];
 
+    function renderHearts(count) {
+      return '❤️'.repeat(Math.max(0, count)) + '🖤'.repeat(Math.max(0, 3 - count));
+    }
+
     function updateHUD() {
+      const s1 = Math.floor(players[0].score / 5);
       document.getElementById('p1Coins').innerText = players[0].coins;
-      document.getElementById('p1Score').innerText = Math.floor(players[0].score / 5);
-      if (numPlayers === 2) {
-        document.getElementById('p2Coins').innerText = players[1].coins;
-        document.getElementById('p2Score').innerText = Math.floor(players[1].score / 5);
+      document.getElementById('p1Score').innerText = s1;
+      document.getElementById('p1Hearts').innerText = renderHearts(players[0].lives);
+
+      if (s1 > savedBest) {
+        savedBest = s1;
+        localStorage.setItem('homeRunnerBest', savedBest);
+        refreshBestDisplays();
       }
+
+      if (numPlayers === 2) {
+        const s2 = Math.floor(players[1].score / 5);
+        document.getElementById('p2Coins').innerText = players[1].coins;
+        document.getElementById('p2Score').innerText = s2;
+        document.getElementById('p2Hearts').innerText = renderHearts(players[1].lives);
+        if (s2 > savedBest) {
+          savedBest = s2;
+          localStorage.setItem('homeRunnerBest', savedBest);
+          refreshBestDisplays();
+        }
+      }
+    }
+
+    function endGame() {
+      gameActive = false;
+      let html = `<div><b>${players[0].name}:</b> ${Math.floor(players[0].score / 5)} pts (${players[0].coins} coins)</div>`;
+      if (numPlayers === 2) {
+        html += `<div><b>${players[1].name}:</b> ${Math.floor(players[1].score / 5)} pts (${players[1].coins} coins)</div>`;
+      }
+      document.getElementById('finalResults').innerHTML = html;
+      document.getElementById('gameOverOverlay').style.display = 'flex';
     }
 
     function triggerJump(pIdx) {
       const p = players[pIdx];
+      if (p.lives <= 0) return;
       if (!p.isJumping && p.jetpackTimer <= 0) {
         p.velY = 19;
         p.isJumping = true;
@@ -175,6 +252,7 @@
 
     function triggerDuck(pIdx) {
       const p = players[pIdx];
+      if (p.lives <= 0) return;
       if (!p.isJumping && p.jetpackTimer <= 0) {
         p.isDucking = true;
         clearTimeout(p.duckTimer);
@@ -182,19 +260,19 @@
       }
     }
 
-    // Spawn Trains, Coins, and Jetpacks
+    // Spawn Obstacles, Coins, and Jetpacks
     setInterval(() => {
       if (!gameActive) return;
-      const trainLane = Math.floor(Math.random() * 3);
-      const colors = ['#1565c0', '#c62828', '#2e7d32', '#6a1b9a'];
+      const t = themes[currentTheme];
+      const obsLane = Math.floor(Math.random() * 3);
       items.push({
         type: 'train',
-        lane: trainLane,
+        lane: obsLane,
         z: 0.02,
-        color: colors[Math.floor(Math.random() * colors.length)]
+        color: t.obsColors[Math.floor(Math.random() * t.obsColors.length)]
       });
 
-      const bonusLane = (trainLane + 1 + Math.floor(Math.random() * 2)) % 3;
+      const bonusLane = (obsLane + 1 + Math.floor(Math.random() * 2)) % 3;
       if (Math.random() < 0.2) {
         items.push({ type: 'jetpack', lane: bonusLane, z: 0.02 });
       } else {
@@ -237,7 +315,7 @@
       }
     });
 
-    // 4. Anti-Flicker Webcam Motion Tracker (Supports 1 or 2 Players)
+    // 4. Anti-Flicker Webcam Motion Tracker
     const motionCanvas = document.createElement('canvas');
     motionCanvas.width = 64;
     motionCanvas.height = 48;
@@ -252,6 +330,7 @@
     });
 
     function trackZone(frame, minX, maxX, pIdx) {
+      if (players[pIdx].lives <= 0) return;
       let sumX = 0, count = 0, highestY = 48;
       for (let y = 4; y < 44; y++) {
         for (let rawX = minX; rawX < maxX; rawX++) {
@@ -314,6 +393,8 @@
     }
 
     async function initCamera() {
+      if (cameraStarted) return;
+      cameraStarted = true;
       try {
         statusEl.innerText = 'Requesting camera...';
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -329,19 +410,38 @@
       }
     }
 
-    document.getElementById('startBtn').addEventListener('click', () => {
+    function startNewRun() {
       players[0].name = document.getElementById('p1NameInput').value.trim() || 'Player 1';
       players[1].name = document.getElementById('p2NameInput').value.trim() || 'Player 2';
       document.getElementById('p1HudName').innerText = players[0].name;
       document.getElementById('p2HudName').innerText = players[1].name;
       document.getElementById('p2HudBox').style.display = (numPlayers === 2) ? 'block' : 'none';
 
+      players.forEach((p, idx) => {
+        p.lives = 3;
+        p.invuln = 0;
+        p.coins = 0;
+        p.score = 0;
+        p.jumpY = 0;
+        p.velY = 0;
+        p.isJumping = false;
+        p.isDucking = false;
+        p.jetpackTimer = 0;
+        p.lane = (numPlayers === 2) ? (idx === 0 ? 0 : 2) : 1;
+      });
+
+      items = [];
       document.getElementById('overlay').style.display = 'none';
+      document.getElementById('gameOverOverlay').style.display = 'none';
       document.getElementById('recalBtn').style.display = 'block';
-      players[0].lane = numPlayers === 2 ? 0 : 1;
-      players[1].lane = 2;
       gameActive = true;
       initCamera();
+    }
+
+    document.getElementById('startBtn').addEventListener('click', startNewRun);
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      document.getElementById('gameOverOverlay').style.display = 'none';
+      document.getElementById('overlay').style.display = 'flex';
     });
 
     // 5. 3D-Perspective Rendering Loop
@@ -361,19 +461,28 @@
       const w = canvas.width;
       const h = canvas.height;
       const horizonY = h * 0.36;
+      const t = themes[currentTheme];
 
       // Sky
       const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-      skyGrad.addColorStop(0, '#0288d1');
-      skyGrad.addColorStop(1, '#81d4fa');
+      skyGrad.addColorStop(0, t.skyTop);
+      skyGrad.addColorStop(1, t.skyBot);
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, horizonY);
 
-      // Grass & Track Bed
-      ctx.fillStyle = '#43a047';
+      // Space Stars if Space theme
+      if (currentTheme === 'space') {
+        ctx.fillStyle = '#ffffff';
+        for (let s = 0; s < 25; s++) {
+          ctx.fillRect((s * 97) % w, (s * 43) % (horizonY - 10), 2, 2);
+        }
+      }
+
+      // Ground & Track Bed
+      ctx.fillStyle = t.side;
       ctx.fillRect(0, horizonY, w, h - horizonY);
 
-      ctx.fillStyle = '#455a64';
+      ctx.fillStyle = t.track;
       ctx.beginPath();
       ctx.moveTo(w * 0.42, horizonY);
       ctx.lineTo(w * 0.58, horizonY);
@@ -382,12 +491,12 @@
       ctx.closePath();
       ctx.fill();
 
-      const hasJetpack = players.some(p => p.jetpackTimer > 0);
+      const hasJetpack = players.some(p => p.lives > 0 && p.jetpackTimer > 0);
       const currentSpeed = hasJetpack ? baseSpeed * 1.6 : baseSpeed;
 
-      // Wooden Sleepers
+      // Sleepers / Energy Bars
       if (gameActive) roadOffset = (roadOffset + currentSpeed * 1.3) % 0.08;
-      ctx.fillStyle = '#5d4037';
+      ctx.fillStyle = t.tie;
       for (let z = roadOffset; z < 1; z += 0.08) {
         if (z <= 0) continue;
         const leftP = project(0, z);
@@ -397,11 +506,11 @@
         ctx.fillRect((w / 2) - tieW / 2, leftP.y, tieW, tieH);
       }
 
-      // 3 Steel Rails
+      // 3 Rails
       [0, 1, 2].forEach(lane => {
         const top = project(lane, 0.01);
         const bot = project(lane, 1);
-        ctx.strokeStyle = '#cfd8dc';
+        ctx.strokeStyle = t.rail;
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(top.x - 6, top.y);
@@ -413,11 +522,17 @@
 
       if (!gameActive) return;
 
-      // Update Player Physics, Jetpacks, & Individual Distance Score
+      // Update Player Physics & Check if All Players Out of Lives
       const activeCount = numPlayers;
+      let anyAlive = false;
+
       for (let idx = 0; idx < activeCount; idx++) {
         const p = players[idx];
+        if (p.lives <= 0) continue;
+        anyAlive = true;
+
         p.score++;
+        if (p.invuln > 0) p.invuln--;
 
         if (p.jetpackTimer > 0) {
           p.jetpackTimer--;
@@ -439,7 +554,13 @@
         }
       }
 
-      // Update & Draw Trains, Coins, and Jetpacks
+      if (!anyAlive) {
+        updateHUD();
+        endGame();
+        return;
+      }
+
+      // Update & Draw Obstacles, Coins, and Jetpacks
       items.sort((a, b) => a.z - b.z);
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];
@@ -450,17 +571,17 @@
 
         if (it.type === 'coin') {
           const r = 22 * proj.scale;
-          ctx.fillStyle = '#ffd600';
+          ctx.fillStyle = currentTheme === 'space' ? '#00e5ff' : '#ffd600';
           ctx.beginPath();
           ctx.arc(proj.x, proj.y - r * 1.4, r, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = '#ff6f00';
+          ctx.strokeStyle = currentTheme === 'space' ? '#ffffff' : '#ff6f00';
           ctx.lineWidth = 3 * proj.scale;
           ctx.stroke();
 
           for (let idx = 0; idx < activeCount; idx++) {
             const p = players[idx];
-            if (it.z > 0.82 && it.z < 0.94 && it.lane === p.lane && p.jumpY < 95) {
+            if (p.lives > 0 && it.z > 0.82 && it.z < 0.94 && it.lane === p.lane && p.jumpY < 95) {
               playSound('coin');
               p.coins++;
               p.score += 50;
@@ -479,7 +600,7 @@
 
           for (let idx = 0; idx < activeCount; idx++) {
             const p = players[idx];
-            if (it.z > 0.82 && it.z < 0.94 && it.lane === p.lane) {
+            if (p.lives > 0 && it.z > 0.82 && it.z < 0.94 && it.lane === p.lane) {
               playSound('jetpack');
               p.jetpackTimer = 420;
               items.splice(i, 1);
@@ -494,20 +615,28 @@
 
           ctx.fillStyle = it.color;
           ctx.fillRect(tx, ty, tw, th);
-          ctx.fillStyle = '#80d8ff';
-          ctx.fillRect(tx + tw * 0.12, ty + th * 0.12, tw * 0.76, th * 0.32);
-          ctx.fillStyle = '#ffff00';
-          ctx.beginPath();
-          ctx.arc(tx + tw * 0.25, ty + th * 0.75, 10 * proj.scale, 0, Math.PI * 2);
-          ctx.arc(tx + tw * 0.75, ty + th * 0.75, 10 * proj.scale, 0, Math.PI * 2);
-          ctx.fill();
+
+          if (currentTheme === 'jungle') {
+            // Wooden log rings
+            ctx.fillStyle = '#d7ccc8';
+            ctx.fillRect(tx + tw * 0.1, ty + th * 0.15, tw * 0.8, th * 0.2);
+          } else {
+            // Windshield & Lights
+            ctx.fillStyle = '#80d8ff';
+            ctx.fillRect(tx + tw * 0.12, ty + th * 0.12, tw * 0.76, th * 0.32);
+            ctx.fillStyle = '#ffff00';
+            ctx.beginPath();
+            ctx.arc(tx + tw * 0.25, ty + th * 0.75, 10 * proj.scale, 0, Math.PI * 2);
+            ctx.arc(tx + tw * 0.75, ty + th * 0.75, 10 * proj.scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
 
           for (let idx = 0; idx < activeCount; idx++) {
             const p = players[idx];
-            if (it.z > 0.83 && it.z < 0.93 && it.lane === p.lane && p.jumpY < 110) {
+            if (p.lives > 0 && p.invuln === 0 && it.z > 0.83 && it.z < 0.93 && it.lane === p.lane && p.jumpY < 110) {
               playSound('crash');
-              p.score = 0;
-              p.coins = 0;
+              p.lives--;
+              p.invuln = 90; // 1.5 seconds of shield blink after hit
               items.splice(i, 1);
               break;
             }
@@ -520,6 +649,11 @@
       // Draw Active Players & Floating Name Tags
       for (let idx = 0; idx < activeCount; idx++) {
         const p = players[idx];
+        if (p.lives <= 0) continue;
+
+        // Blink effect when recovering from a hit
+        if (p.invuln > 0 && Math.floor(p.invuln / 6) % 2 === 0) continue;
+
         const targetPos = project(p.lane, 0.88);
         const sideOffset = (numPlayers === 2) ? (idx === 0 ? -18 : 18) : 0;
         p.x += ((targetPos.x + sideOffset) - p.x) * 0.22;
